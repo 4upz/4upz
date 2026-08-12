@@ -3,8 +3,6 @@
 
 - 😄 Pronouns **He/Him**
 
-- ☁️ I’m currently maintaining [Cloud Carbon Footprint](https://github.com/cloud-carbon-footprint/cloud-carbon-footprint) and its [Backstage plugin](https://github.com/cloud-carbon-footprint/ccf-backstage-plugin/blob/trunk/README.md)
-
 - 💬 Ask me about **react, javascript, sustainability and anything UX or frontend**
 
 - 📫 How to reach me **arik.m.smith@gmail.com**
