@@ -149,13 +149,10 @@ def head(im, f, down, lean):
     d = ImageDraw.Draw(im); hy = round(3 * down)
     def P(x, y): return CX + x + lean * (96 - y) / 60, y + hy     # the whole head tilts from the neck
     lag = 2.6 * math.sin(TAU * (f - 3) / (2 * BEAT)); hop = 1.5 * math.cos(TAU * (f - 3) / BEAT)
-    # locs behind the face
-    for x, tx, ty in [(-12,-31,86),(12,31,86),(-14,-27,93),(14,27,93),(-10,-20,96),(10,20,96)]:
-        a = P(x, 38); b = P(tx, ty); loc(d, a, (b[0] + lag, b[1] + hop), (-9 if x < 0 else 9))
     # neck, face, ears
     d.polygon([P(-7, 78), P(7, 78), (CX + 9, 96), (CX - 9, 96)], SKIN_D, OUT)
-    d.polygon([P(-18,44), P(18,44), P(19,62), P(16,73), P(8,81), P(0,83), P(-8,81), P(-16,73), P(-19,62)], SKIN, OUT)
-    d.polygon([P(12,46), P(18,46), P(18,62), P(15,72), P(8,80), P(3,81), P(11,70)], SKIN_D)
+    d.polygon([P(-18,46), P(-13,38), P(13,38), P(18,46), P(19,62), P(16,73), P(8,81), P(0,83), P(-8,81), P(-16,73), P(-19,62)], SKIN, OUT)
+    d.polygon([P(12,42), P(15,42), P(18,47), P(18,62), P(15,72), P(8,80), P(3,81), P(11,70)], SKIN_D)
     x, y = P(-11, 69); d.ellipse((x-3, y-1, x+3, y+2), "#a85c48"); x, y = P(10, 69); d.ellipse((x-3, y-1, x+3, y+2), "#8a4a40")
     # sleepy eyes on the screen, one slow blink per loop
     shut = 24 <= f <= 27
@@ -167,15 +164,41 @@ def head(im, f, down, lean):
         d.line((x-4, y-6 + (s < 0), x+4, y-6 + (s > 0)), LOC_D, 2)
     x, y = map(round, P(0, 71)); d.line((x-2, y, x+2, y), SKIN_D); d.point((x-1, y-2), SKIN_L); d.point((x-1, y-3), SKIN_L)
     x, y = map(round, P(0, 76)); d.line((x-3, y, x+3, y), OUT); d.point([(x-4, y-1), (x+4, y-1)], OUT); d.line((x-1, y+2, x+1, y+2), "#a85c48")
-    # crown, then locs falling across it
-    x0, y0 = P(-20, 24); x1, y1 = P(20, 58); d.pieslice((x0, y0, x1, y1), 180, 360, LOC, LOC_O)
-    for a, b, bend in [((3,28),(24,60),9),((-3,28),(-24,60),-9),((6,27),(17,55),6),((-1,27),(-17,54),-7),((5,27),(9,51),4),((2,27),(-9,51),-5),((4,27),(0,49),0)]:
-        t = P(*b); loc(d, P(*a), (t[0] + lag * .35, t[1] + hop * .4), bend)
+    # hair pulled straight back from a crisp lineup: locs run up and over to the tie behind
+    d.polygon([P(-19,56), P(-20,45), P(-18,35), P(-13,29), P(-6,26), P(6,26), P(13,29), P(18,35), P(20,45), P(19,56)], LOC, LOC_O)
+    xs = (-17, -13, -9, -5, -2, 2, 5, 9, 13, 17)
+    for x in xs:
+        for q in range(15):
+            t = q / 14; u, v = P(x * (1 - .5 * t * t), 47 - 20 * t + abs(x) * .22 * t)
+            d.point((round(u), round(v)), LOC_L if q % 3 else LOC)
+    for x, x2 in zip(xs, xs[1:]):                         # clean parts, scalp showing near the front
+        m = (x + x2) / 2
+        for q in range(11):
+            t = q / 14; u, v = P(m * (1 - .5 * t * t), 47 - 20 * t + abs(m) * .22 * t)
+            d.point((round(u), round(v)), SKIN_D if q < 6 else LOC_O)
+    # the lineup itself: straight across, squared at the temples, sharp down the sides
+    d.polygon([P(-15,45), P(15,45), P(15,50), P(17,52), P(17,56), P(-17,56), P(-17,52), P(-15,50)], SKIN)
+    d.polygon([P(12,45), P(15,45), P(15,50), P(17,52), P(17,56), P(12,56)], SKIN_D)
+    d.line((P(-13, 46), P(9, 46)), SKIN_L)
+    # square gold glasses, with a glint that crosses the lenses once per loop
+    GOLD, GOLD_D, GOLD_L = "#f2bd3d", "#b8802a", "#fff0b0"
+    for q in (-1, 1):
+        x, y = map(round, P(q * 8, 64))
+        d.rectangle((x-6, y-5, x+6, y+5), outline=GOLD); d.line((x-5, y+5, x+5, y+5), GOLD_D); d.line((x-5, y-5, x-1, y-5), GOLD_L)
+        d.line((x+q*7, y-2, x+q*9, y-2), GOLD_D)
+        if 14 <= f - (q > 0) * 2 <= 17: g = f - (q > 0) * 2 - 14; d.line((x-4+g*2, y+3, x-1+g*2, y-3), "#fff8e0")
+    x, y = map(round, P(0, 63)); d.line((x-1, y, x+1, y), GOLD)
     # headphones
     x0, y0 = P(-24, 21); x1, y1 = P(24, 82)
     d.arc((x0-1, y0-1, x1+1, y1+1), 184, 356, OUT, 6); d.arc((x0, y0, x1, y1), 184, 356, "#9a9ca8", 4); d.arc((x0+1, y0, x1-1, y1), 215, 290, "#d9dbe3", 1)
     for s in (-1, 1):
         x, y = map(round, P(s * 23, 62)); d.rounded_rectangle((x-6, y-10, x+6, y+10), 4, "#62646f", OUT); d.rounded_rectangle((x-4, y-8, x+3, y+7), 3, "#9a9ca8"); d.line((x-3, y-5, x-3, y+3), "#d9dbe3"); d.rectangle((x-1, y-2, x+1, y+2), "#c4c6d0")
+
+def back_hair(d, f, down, lean):
+    """The rest of the length, hanging behind the neck and shoulders."""
+    sway = 1.6 * math.sin(TAU * (f - 3) / (2 * BEAT)); y0 = 50 + 3 * down
+    for x, tx, ty in ((-9,-13,108),(9,13,108),(-5,-9,108),(5,9,108),(0,0,108)):
+        loc(d, (CX + x + lean * .7, y0), (CX + tx + sway, ty), x * .3)
 
 def frame(f):
     im = BACK.copy(); furniture(im, f); d = ImageDraw.Draw(im)
@@ -184,6 +207,7 @@ def frame(f):
     # beanbag
     d.ellipse((54, 78, 186, 154), BAG_D, OUT); d.ellipse((56, 79, 178, 148), BAG); d.ellipse((66, 83, 118, 116), BAG_L); d.ellipse((72, 88, 134, 126), BAG)
     d.arc((60, 100, 110, 160), 250, 330, BAG_D); d.arc((140, 92, 184, 150), 200, 280, BAG_D)
+    back_hair(d, f, down, lean)
     # hoodie
     d.polygon([(CX-14,91+ty),(CX+14,91+ty),(CX+29,97+ty),(CX+35,112),(CX+30,136),(CX-30,136),(CX-35,112),(CX-29,97+ty)], HOOD, OUT)
     d.polygon([(CX+15,93+ty),(CX+28,98+ty),(CX+34,112),(CX+29,135),(CX+18,135)], HOOD_D); d.line((CX-28,99+ty,CX-15,93+ty), HOOD_L)
